@@ -48,13 +48,58 @@ document.getElementById('clearSearch').addEventListener('click',()=>{document.ge
 document.getElementById('sizeFilter').addEventListener('change',e=>{selectedSize=e.target.value;render()});document.getElementById('colorFilter').addEventListener('change',e=>{selectedColor=e.target.value;render()});document.getElementById('sortProducts').addEventListener('change',e=>{sortMode=e.target.value;render()});
 document.querySelector('#checkout [name="payment"]').addEventListener('change',e=>{const box=document.getElementById('manualPaymentFields');box.hidden=e.target.value==='Cash on Delivery'||!e.target.value;box.querySelector('[name="paymentSender"]').required=!box.hidden;box.querySelector('[name="transactionId"]').required=!box.hidden;});
 
-document.getElementById("checkout").addEventListener("submit",async e=>{e.preventDefault();const submitBtn=e.submitter||document.querySelector("#checkout button[type=submit]");if(submitBtn)submitBtn.disabled=true;try{if(!cart.length)throw new Error("আগে Cart-এ product যোগ করুন।");const cfg=await import('./firebase-config.js');if(!cfg.firebaseConfig?.apiKey||!cfg.firebaseConfig?.projectId)throw new Error("Firebase configuration পাওয়া যায়নি।");const {initializeApp,getApps,getApp}=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js');const {getAuth,signInAnonymously}=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js');const {getFunctions,httpsCallable}=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js');const app=getApps().length?getApp():initializeApp(cfg.firebaseConfig);const auth=getAuth(app);if(!auth.currentUser)await signInAnonymously(auth);const f=new FormData(e.target);if(!f.get('termsAccepted'))throw new Error('Terms & Conditions-এ সম্মতি দিতে হবে।');const payload={customer:{name:f.get('name'),phone:f.get('phone'),alt:f.get('alt')||'',district:f.get('district'),thana:f.get('thana'),area:f.get('area'),address:f.get('address'),email:f.get('email')||''},paymentSender:f.get('paymentSender')||'',transactionId:f.get('transactionId')||'',policyVersion:'2026-12-23-v1',termsAccepted:f.get('termsAccepted')==='on',items:cart.map(x=>({id:String(x.id),size:x.size||'',color:x.color||'',qty:Number(x.qty)})),payment:f.get('payment'),note:f.get('note')||''};const placeOrder=httpsCallable(getFunctions(app,'asia-south1'),'createOrder');const response=await placeOrder(payload);const order=response.data;const lines=["🛍️ *NEW ORDER — KYNEXO WEAR*",`🧾 Order ID: ${order.orderId}`,`👤 Name: ${order.customer.name}`,`📞 Phone: ${order.customer.phone}`,`📞 Alternative: ${order.customer.alt||"Not given"}`,`📍 District: ${order.customer.district}`,`🏙️ Thana/Upazila: ${order.customer.thana}`,`📌 Area: ${order.customer.area}`,`🏠 Full Address: ${order.customer.address}`,"","📦 *ORDER ITEMS*",...order.items.map((x,i)=>`${i+1}. ${x.name}\n   Size: ${x.size||'-'} | Color: ${x.color||'-'} | Qty: ${x.qty}\n   Price: ${money(x.price*x.qty)}`),"",`Product subtotal: ${money(order.subtotal)}`,`Delivery charge: ${money(order.delivery)}`,`💰 *TOTAL: ${money(order.total)}*`,`💳 Payment: ${order.payment}`,`📝 Note: ${payload.note||"None"}`,"","Order saved securely. Please confirm this order."];const url="https://wa.me/8801404919249?text="+encodeURIComponent(lines.join("\n"));const msg=document.getElementById("msg");msg.classList.remove("hide");msg.textContent="অর্ডার নিরাপদভাবে সংরক্ষিত হয়েছে। WhatsApp খুলে Send চাপুন।";cart=[];localStorage.setItem('kynexo_cart',JSON.stringify(cart));if(typeof drawCart==='function')drawCart();window.location.href=url;}catch(err){console.error('Checkout failed:',err);const msg=document.getElementById('msg');msg.classList.remove('hide');msg.textContent='অর্ডার সম্পন্ন হয়নি: '+(err?.message||'Unknown error');alert(msg.textContent);}finally{if(submitBtn)submitBtn.disabled=false;}});
-render();drawCart();
-const navLinks=[...document.querySelectorAll('.site-nav a')];navLinks.forEach(a=>a.addEventListener('click',()=>{navLinks.forEach(x=>x.classList.remove('active'));a.classList.add('active')}));const currentHash=location.hash||'#home';navLinks.find(a=>a.getAttribute('href')===currentHash)?.classList.add('active');
-</script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(console.error));}</script>
-
-<script type="module">
-try{const cfg=await import('./firebase-config.js');if(!!(cfg.firebaseConfig && cfg.firebaseConfig.apiKey && !cfg.firebaseConfig.apiKey.startsWith('PASTE_') && cfg.firebaseConfig.projectId && !cfg.firebaseConfig.projectId.startsWith('YOUR_'))){const {initializeApp,getApps,getApp}=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js');const {getFirestore,collection,getDocs,query,where}=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js');const app=getApps().length?getApp():initializeApp(cfg.firebaseConfig);const db=getFirestore(app);const snap=await getDocs(query(collection(db,'products'),where('active','==',true)));window.loadKynexoProducts(snap.docs.map(d=>({id:d.id,...d.data()})));}else{window.loadKynexoProducts([]);}}catch(e){console.warn('Product list could not load:',e);window.loadKynexoProducts([]);}
+document.getElementById("checkout").addEventListener("submit",async e=>{
+e.preventDefault();
+const btn=e.submitter||document.querySelector("#checkout button[type=submit]");
+if(btn)btn.disabled=true;
+try{
+if(!cart.length)throw new Error("আগে Cart-এ product যোগ করুন।");
+const cfg=await import('./firebase-config.js');
+const {initializeApp,getApps,getApp}=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js');
+const {getAuth,signInAnonymously}=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js');
+const {getFirestore,collection,addDoc,serverTimestamp}=await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js');
+const app=getApps().length?getApp():initializeApp(cfg.firebaseConfig);
+const auth=getAuth(app);
+if(!auth.currentUser)await signInAnonymously(auth);
+const f=new FormData(e.target);
+if(!f.get('termsAccepted'))throw new Error('Terms & Conditions-এ সম্মতি দিতে হবে।');
+const items=cart.map(x=>({
+id:String(x.id),name:x.name,price:Number(x.price),
+imageUrl:x.imageUrl||'',size:x.size||'',color:x.color||'-',qty:Number(x.qty)
+}));
+const sub=items.reduce((s,x)=>s+x.price*x.qty,0);
+const delivery=120;
+const data={
+uid:auth.currentUser.uid,
+customer:{name:f.get('name'),phone:f.get('phone'),alt:f.get('alt')||'',district:f.get('district'),thana:f.get('thana'),area:f.get('area'),address:f.get('address'),email:f.get('email')||''},
+items,subtotal:sub,delivery,total:sub+delivery,
+payment:f.get('payment'),
+paymentSender:f.get('paymentSender')||'',
+paymentTransactionId:f.get('transactionId')||'',
+note:f.get('note')||'',
+status:'Pending',
+paymentStatus:f.get('payment')==='Cash on Delivery'?'COD Pending':'Pending Verification',
+policyVersion:'2026-12-23-v1',
+termsAccepted:true,
+createdAt:serverTimestamp()
+};
+const saved=await addDoc(collection(getFirestore(app),'orders'),data);
+const lines=["🛍️ *NEW ORDER — KYNEXO WEAR*",`🧾 Order ID: ${saved.id}`,`👤 Name: ${data.customer.name}`,`📞 Phone: ${data.customer.phone}`,`📍 Address: ${data.customer.address}`, "","📦 *ORDER ITEMS*",...items.map((x,i)=>`${i+1}. ${x.name}\nSize: ${x.size} | Color: ${x.color} | Qty: ${x.qty}\nPrice: ${money(x.price*x.qty)}`),"",`Subtotal: ${money(sub)}`,`Delivery: ${money(delivery)}`,`TOTAL: ${money(sub+delivery)}`,`Payment: ${data.payment}`,`Transaction ID: ${data.paymentTransactionId||'-'}`];
+cart=[];
+localStorage.setItem('kynexo_cart',JSON.stringify(cart));
+drawCart();
+const msg=document.getElementById('msg');
+msg.classList.remove('hide');
+msg.textContent='অর্ডার সংরক্ষিত হয়েছে। WhatsApp খুলছে।';
+window.location.href='https://wa.me/8801404919249?text='+encodeURIComponent(lines.join('\n'));
+}catch(err){
+console.error(err);
+const msg=document.getElementById('msg');
+msg.classList.remove('hide');
+msg.textContent='অর্ডার সম্পন্ন হয়নি: '+err.message;
+alert(msg.textContent);
+}finally{if(btn)btn.disabled=false;}
+});
 </script>
 
 <script>
