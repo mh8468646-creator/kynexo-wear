@@ -14,7 +14,13 @@ input,textarea,select,button{width:100%;padding:12px;margin:7px 0;background:#22
 button{background:#b99a5b;color:#111;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.5}
 a{color:#d6bd83}
-.hint{color:#b7aa8d;font-size:12px;line-height:1.6}
+.hint{color:#c9c2b4;font-size:15px;line-height:1.8}
+.verification-guide{background:#211d14;border:1px solid #b99a5b;border-radius:12px;padding:20px;margin:16px 0;line-height:1.9}
+.verification-guide h2{font-size:23px;text-align:center;margin:8px 0 14px}
+.verification-guide p,.verification-guide li{font-size:17px;line-height:1.9}
+.verification-guide strong{color:#f0d69c}
+.verification-guide .verify-title{font-size:25px;text-align:center;color:#e8c77e}
+.verification-guide .verify-note{background:#302819;padding:13px;border-radius:8px;font-size:17px}
 .status{color:#d6bd83;white-space:pre-wrap}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row>*{flex:1;min-width:130px}
@@ -49,9 +55,19 @@ a{color:#d6bd83}
 </form>
 <button type="button" id="resetPassword">FORGOT PASSWORD?</button>
 </div>
-<button type="button" id="verifyClaimBtn" class="hidden">VERIFY EMAIL / CLAIM MY ORDERS</button>
+<button type="button" id="verifyClaimBtn" class="hidden">ইমেইল যাচাই করেছি / পুরোনো অর্ডার যুক্ত করুন</button>
 <button type="button" id="logoutBtn" class="hidden">LOGOUT</button>
 <div id="authStatus" class="status"></div>
+<div id="verificationGuide" class="verification-guide hidden">
+ <div class="verify-title">আপনার অ্যাকাউন্ট তৈরি হয়েছে!</div>
+ <h2>আপনার Email যাচাই করুন</h2>
+ <p>আপনার Gmail-এর <strong>Inbox</strong>-এ KYNEXO থেকে পাঠানো Email দেখুন।</p>
+ <p><strong>Email না পেলে Spam ফোল্ডার দেখুন।</strong></p>
+ <p>Email খুলে <strong>Verify Email</strong> বাটনে চাপ দিন।</p>
+ <div class="verify-note">
+  Email যাচাই সম্পন্ন হলে আবার KYNEXO ওয়েবসাইটে ফিরে আসুন। এরপর নিচের বাটনে চাপ দিয়ে আপনার Email যাচাই করুন এবং পুরোনো অর্ডার থাকলে সেগুলো যুক্ত করুন।
+ </div>
+</div>
 </section>
 
 <section class="panel">
@@ -143,7 +159,8 @@ $('registerForm').addEventListener('submit',async e=>{
    message('authStatus','Registration সফল। Email Verification link পাঠানো হচ্ছে...');
   }
   await sendEmailVerification(auth.currentUser);
-  message('authStatus','Email Verification link পাঠানো হয়েছে। Inbox/Spam দেখে Verify করুন। তারপর এই পেজে ফিরে Verify / Claim বাটন চাপুন।');
+  message('authStatus','আপনার Email-এ যাচাই করার লিংক পাঠানো হয়েছে। নিচের নির্দেশনা অনুসরণ করুন।');
+  $('verificationGuide').classList.remove('hidden');
  }catch(err){message('authStatus',showError(err));}
  finally{button.disabled=false;}
 });
@@ -179,9 +196,11 @@ $('verifyClaimBtn').addEventListener('click',async()=>{
   await reload(currentUser);
   if(!currentUser.emailVerified){
    await sendEmailVerification(currentUser);
-   message('authStatus','Email এখনো Verify হয়নি। Inbox/Spam থেকে link খুলে Verify করুন, তারপর আবার এই বাটন চাপুন।');
+   message('authStatus','আপনার Email এখনো যাচাই হয়নি। Gmail থেকে KYNEXO-এর Email খুলে Verify Email বাটনে চাপ দিন।');
+   $('verificationGuide').classList.remove('hidden');
    return;
   }
+  $('verificationGuide').classList.add('hidden');
   const token=await currentUser.getIdToken(true);
   const res=await fetch('/.netlify/functions/claim-guest-orders',{
    method:'POST',
@@ -265,6 +284,7 @@ onAuthStateChanged(auth,user=>{
  $('authForms').classList.toggle('hidden',!!user&&!user.isAnonymous);
  $('logoutBtn').classList.toggle('hidden',!user);
  $('verifyClaimBtn').classList.toggle('hidden',!user||user.isAnonymous);
+ $('verificationGuide').classList.toggle('hidden',!user||user.isAnonymous||user.emailVerified);
  if(user){
   $('accountInfo').textContent=user.isAnonymous?
    'Anonymous checkout session সক্রিয়। আগের অর্ডার রাখতে Create Account ব্যবহার করুন।':
