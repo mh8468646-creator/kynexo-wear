@@ -26,6 +26,11 @@ a{color:#d6bd83}
 .row>*{flex:1;min-width:130px}
 .hidden{display:none!important}
 .order{border-bottom:1px solid #55462a;padding:12px 0;overflow-wrap:anywhere}
+
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.auth-tab{width:100%;margin:0;background:#191919;color:#e8dfce;border:1px solid #665638;padding:13px}
+.auth-tab.active{background:#b99a5b;color:#111;border-color:#d6bd83}
+#registerForm h3,#loginForm h3{color:#e8c77e}
 </style>
 </head>
 <body>
@@ -39,7 +44,11 @@ a{color:#d6bd83}
 <div id="authForms">
 <p class="hint">নতুন অ্যাকাউন্ট খুলুন অথবা আগের অ্যাকাউন্টে Login করুন। Anonymous checkout session থাকলে Registration করলে আগের অর্ডার একই অ্যাকাউন্টে থাকবে।</p>
 
-<form id="registerForm">
+<div class="auth-tabs">
+<button type="button" id="loginTab" class="auth-tab active">LOGIN</button>
+<button type="button" id="registerTab" class="auth-tab">CREATE ACCOUNT</button>
+</div>
+<form id="registerForm" style="display:none">
 <h3>Create Account</h3>
 <input id="regEmail" type="email" placeholder="Email address" autocomplete="email" required>
 <input id="regPassword" type="password" placeholder="Password (minimum 6 characters)" autocomplete="new-password" minlength="6" required>
@@ -47,7 +56,7 @@ a{color:#d6bd83}
 </form>
 
 <hr>
-<form id="loginForm">
+<form id="loginForm" style="display:block">
 <h3>Login</h3>
 <input id="loginEmail" type="email" placeholder="Email address" autocomplete="username" required>
 <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" required>
@@ -141,6 +150,17 @@ function showError(e){
  };
  return messages[code]||e?.message||'কাজটি সম্পন্ন হয়নি। আবার চেষ্টা করুন।';
 }
+
+function switchAuthTab(tab){
+ const login=tab==='login';
+ $('loginForm').style.display=login?'block':'none';
+ $('registerForm').style.display=login?'none':'block';
+ $('resetPassword').style.display=login?'block':'none';
+ $('loginTab').classList.toggle('active',login);
+ $('registerTab').classList.toggle('active',!login);
+}
+$('loginTab').addEventListener('click',()=>switchAuthTab('login'));
+$('registerTab').addEventListener('click',()=>switchAuthTab('register'));
 
 $('registerForm').addEventListener('submit',async e=>{
  e.preventDefault();
