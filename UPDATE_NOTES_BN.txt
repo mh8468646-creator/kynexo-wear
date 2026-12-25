@@ -1,0 +1,27 @@
+KYNEXO WEAR — Backend Repair Notes
+=================================
+
+আগের build-এর Checkout createOrder এবং Admin updateOrderAdmin Firebase Callable Cloud Functions-এর ওপর নির্ভর করত। Firebase project Spark plan-এ থাকায় Functions deploy না থাকলে Checkout/Admin update-এ internal error দেখা দিত।
+
+এই build-এ:
+1. Customer Checkout এখন Firebase ID token নিয়ে /.netlify/functions/create-order endpoint-এ request পাঠায়।
+2. Netlify backend Firebase Admin SDK দিয়ে token verify করে।
+3. Product-এর active status, Firestore থেকে আসল price, size, colour ও stock server-side যাচাই হয়।
+4. Firestore transaction-এ stock decrement, order creation, rate-limit এবং duplicate manual-payment transaction reference protection হয়।
+5. Admin Order/Payment update এখন /.netlify/functions/update-order-admin endpoint ব্যবহার করে। Server admin=true custom claim যাচাই করে।
+6. Order status transition allowlist ও cancellation/rejection stock restoration server-side transaction-এ হয়।
+7. Firestore Rules-এ client-side order create/update/delete বন্ধই রাখা হয়েছে।
+8. Firebase Cloud Functions dependency frontend থেকে সরানো হয়েছে।
+9. Netlify deploy configuration ও Bangla setup guide যোগ করা হয়েছে।
+
+অবশ্যই করতে হবে:
+- Netlify Environment Variables-এ FIREBASE_SERVICE_ACCOUNT_JSON secret যোগ করতে হবে।
+- Netlify CLI অথবা Git-linked deployment দিয়ে Functions deploy করতে হবে। ZIP drag-and-drop deploy একা যথেষ্ট নয়।
+- বিস্তারিত NETLIFY_BACKEND_SETUP_BN.txt অনুসরণ করতে হবে।
+
+পরীক্ষা:
+- JavaScript syntax check: PASS
+- Static project audit: PASS
+- Live Netlify deploy / live Firebase checkout: NOT TESTED (এখান থেকে user-এর Netlify/Firebase account-এ deploy করার access নেই)।
+
+এটি live-tested production guarantee নয়। Deploy ও বাস্তব test order সফল হওয়ার পরই Checkout working বলা যাবে।

@@ -8,9 +8,9 @@ import {firebaseConfig} from './firebase-config.js';
 import {cloudinaryConfig} from './cloudinary-config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
-import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js';
 import {getFirestore,collection,query,orderBy,onSnapshot,doc,updateDoc,addDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),adminOrderAction=httpsCallable(getFunctions(app,'asia-south1'),'updateOrderAdmin');const $=id=>document.getElementById(id);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);
+async function adminOrderAction(payload){const user=auth.currentUser;if(!user)throw new Error('Admin session expired. Please login again.');const token=await user.getIdToken();const res=await fetch('/.netlify/functions/update-order-admin',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'Order update failed.');return data;}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('loginBtn').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('email').value,$('password').value);$('loginMsg').textContent='লগইন সফল';}catch(e){$('loginMsg').textContent='লগইন হয়নি: '+e.message;}};
 $('logout').onclick=()=>signOut(auth);

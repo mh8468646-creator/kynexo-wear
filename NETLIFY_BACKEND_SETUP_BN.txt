@@ -1,0 +1,56 @@
+KYNEXO WEAR — Spark Plan Backend Setup (Netlify Functions)
+=========================================================
+
+কেন এই পরিবর্তন:
+আগের Customer Checkout ও Admin Order Update Firebase Cloud Functions-এ নির্ভর করত। Firebase Spark plan-এ সেই Functions deploy করা যায় না। নতুন build-এ একই server-side কাজ Netlify Functions-এ সরানো হয়েছে। Firebase project Spark plan-এই থাকতে পারে; Firebase Cloud Functions deploy করার প্রয়োজন নেই।
+
+গুরুত্বপূর্ণ:
+- শুধু ZIP-টি Netlify-এর Deploy manually/drag-and-drop-এ দিলে Netlify Functions deploy হবে না। Git repository অথবা Netlify CLI দিয়ে project deploy করতে হবে।
+- Netlify Functions চালাতে Firebase Admin service-account JSON একটি SECRET environment variable হিসেবে দিতে হবে। JSON কখনো public ZIP-এর মধ্যে রাখবেন না, Firebase config JS-এ রাখবেন না, কাউকে পাঠাবেন না।
+
+ধাপ ১ — Firebase service account key তৈরি
+1. Firebase Console > Project settings > Service accounts খুলুন।
+2. Generate new private key চাপুন এবং JSON key নিরাপদে সংরক্ষণ করুন।
+3. এই key-তে project_id, client_email, private_key থাকা উচিত।
+4. key ফাইলটি ZIP/site folder-এ রাখবেন না; GitHub-এ upload করবেন না।
+
+ধাপ ২ — Netlify environment variable
+1. Netlify Dashboard > আপনার KYNEXO site > Site configuration > Environment variables খুলুন।
+2. নতুন variable তৈরি করুন:
+   Key: FIREBASE_SERVICE_ACCOUNT_JSON
+   Value: service-account JSON ফাইলের সম্পূর্ণ content (এক লাইনে JSON হলেও চলবে)।
+3. Scope Functions/Builds-এ প্রযোজ্য রাখুন; secret হিসেবে রাখুন।
+4. Save করুন। এরপর নতুন deploy আবশ্যক।
+
+ধাপ ৩ — Netlify CLI দিয়ে deploy (drag-and-drop নয়)
+1. কম্পিউটারে Node.js 20+ ও Git install করুন।
+2. এই project folder-এ terminal খুলুন।
+3. npm install
+4. npx netlify login
+5. npx netlify link  (আগের Netlify site graceful-kangaroo-cd7e68-এর সঙ্গে link করুন)
+6. npx netlify deploy --prod
+7. CLI publish directory চাইলে বর্তমান project root / . নির্বাচন করুন। netlify.toml-এ publish='.' ও functions directory আগে থেকেই নির্ধারিত।
+8. Deploy শেষ হলে Functions tab-এ create-order ও update-order-admin deployed দেখা উচিত।
+
+ধাপ ৪ — Firebase Authentication
+- Firebase Console > Authentication > Sign-in method-এ Anonymous এবং Email/Password enabled রাখুন।
+- Admin user-এর custom claim admin=true আগের মতোই থাকতে হবে।
+- Firebase Firestore Rules আগের মতো orders client writes বন্ধ রাখবে; Netlify Functions Admin SDK দিয়ে validated server-side transaction চালাবে।
+
+ধাপ ৫ — পরীক্ষা (প্রথমে test product ব্যবহার করুন)
+1. Netlify Functions tab-এ create-order এবং update-order-admin status check করুন।
+2. Website-এ একটি test COD order দিন।
+3. Firestore > orders-এ document তৈরি হয়েছে কি না, subtotal/120 delivery/total/uid/items/status দেখুন।
+4. Products-এ stock একবার কমেছে কি না দেখুন।
+5. Admin panel-এ login করে Pending > Confirmed > Processing > Shipping transition পরীক্ষা করুন।
+6. Test order Cancelled/Rejected করলে stock restore হয়েছে কি না পরীক্ষা করুন।
+7. bKash/Nagad test Transaction ID একবার submit করুন; একই ID দ্বিতীয়বার reject হওয়া উচিত। বাস্তব টাকা পাঠাবেন না।
+8. Netlify Functions logs-এ error থাকলে সেগুলো পরীক্ষা করুন।
+
+সীমাবদ্ধতা ও সতর্কতা
+- এই ZIP তৈরি/Static syntax checks করা হয়েছে; তোমার Netlify account-এ deploy বা live Firebase order test করা হয়নি।
+- Service account key ছাড়া Netlify Functions 500 error দেবে।
+- Netlify Functions deploy না হলে /.netlify/functions/... endpoint 404 দেবে।
+- Email notifications আগের মতোই এই Spark-compatible build-এ বাস্তবায়িত নয়; WhatsApp order summary customer-এর device-এ খুলবে, customer-কে Send চাপতে হবে।
+- Payment transaction ID duplicate protection আছে, কিন্তু manual bKash/Nagad payment admin-কে provider app/statement দিয়ে যাচাই করতে হবে।
+- Service-account key ফাঁস হলে key revoke করে নতুন key তৈরি করুন।

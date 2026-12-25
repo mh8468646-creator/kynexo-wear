@@ -10,33 +10,11 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
     match /orders/{orderId} {
-  allow create: if signedIn()
-    && request.resource.data.uid == request.auth.uid
-    && request.resource.data.keys().hasOnly([
-      'uid','customer','items','subtotal','delivery','total',
-      'payment','paymentSender','paymentTransactionId',
-      'note','status','paymentStatus','policyVersion',
-      'termsAccepted','createdAt'
-    ])
-    && request.resource.data.customer is map
-    && request.resource.data.customer.name is string
-    && request.resource.data.customer.phone is string
-    && request.resource.data.customer.address is string
-    && request.resource.data.items is list
-    && request.resource.data.items.size() >= 1
-    && request.resource.data.items.size() <= 30
-    && request.resource.data.subtotal is number
-    && request.resource.data.delivery == 120
-    && request.resource.data.total == request.resource.data.subtotal + 120
-    && request.resource.data.subtotal >= 0
-    && request.resource.data.payment in ['Cash on Delivery','bKash','Nagad']
-    && request.resource.data.status == 'Pending'
-    && request.resource.data.paymentStatus in ['COD Pending','Pending Verification']
-    && request.resource.data.termsAccepted == true
-    && request.resource.data.createdAt is timestamp;
-  allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-  allow update, delete: if false;
-}
+      allow create, delete: if false;
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      // All order mutations (including stock restoration and payment verification) use trusted callable functions.
+      allow update: if false;
+    }
     match /_orderRateLimits/{uid} { allow read, write: if false; }
     match /paymentReferences/{referenceId} { allow read, write: if false; }
     match /settings/{settingId} { allow read, write: if false; }

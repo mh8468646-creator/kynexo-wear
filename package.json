@@ -1,0 +1,7 @@
+{
+  "name": "kynexo-wear-netlify-backend",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=20" },
+  "dependencies": { "firebase-admin": "^12.7.0" }
+}
