@@ -49,6 +49,7 @@ a{color:#d6bd83}
 </form>
 <button type="button" id="resetPassword">FORGOT PASSWORD?</button>
 </div>
+<button type="button" id="verifyClaimBtn" class="hidden">VERIFY EMAIL / CLAIM MY ORDERS</button>
 <button type="button" id="logoutBtn" class="hidden">LOGOUT</button>
 <div id="authStatus" class="status"></div>
 </section>
@@ -88,7 +89,7 @@ import {initializeApp,getApps,getApp} from 'https://www.gstatic.com/firebasejs/1
 import {
  getAuth,onAuthStateChanged,linkWithCredential,EmailAuthProvider,
  createUserWithEmailAndPassword,signInWithEmailAndPassword,
- sendPasswordResetEmail,signOut
+ sendPasswordResetEmail,sendEmailVerification,reload,signOut
 } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 import {
  getFirestore,collection,query,where,orderBy,onSnapshot,limit,
@@ -136,11 +137,13 @@ $('registerForm').addEventListener('submit',async e=>{
   if(currentUser?.isAnonymous){
    const credential=EmailAuthProvider.credential(email,password);
    await linkWithCredential(currentUser,credential);
-   message('authStatus','সফল! আগের Anonymous Account ও Order একই UID-তে সংরক্ষিত হয়েছে।');
+   message('authStatus','Account যুক্ত হয়েছে। এখন Email Verification link পাঠানো হচ্ছে...');
   }else{
    await createUserWithEmailAndPassword(auth,email,password);
-   message('authStatus','Registration সফল হয়েছে।');
+   message('authStatus','Registration সফল। Email Verification link পাঠানো হচ্ছে...');
   }
+  await sendEmailVerification(auth.currentUser);
+  message('authStatus','Email Verification link পাঠানো হয়েছে। Inbox/Spam দেখে Verify করুন। তারপর এই পেজে ফিরে Verify / Claim বাটন চাপুন।');
  }catch(err){message('authStatus',showError(err));}
  finally{button.disabled=false;}
 });
@@ -166,6 +169,30 @@ $('resetPassword').addEventListener('click',async()=>{
   await sendPasswordResetEmail(auth,email);
   message('authStatus','Password reset link আপনার Email-এ পাঠানো হয়েছে। Inbox ও Spam folder দেখুন।');
  }catch(err){message('authStatus',showError(err));}
+});
+
+$('verifyClaimBtn').addEventListener('click',async()=>{
+ const button=$('verifyClaimBtn');
+ button.disabled=true;
+ try{
+  if(!currentUser || currentUser.isAnonymous) throw new Error('আগে Email Account-এ Login করুন।');
+  await reload(currentUser);
+  if(!currentUser.emailVerified){
+   await sendEmailVerification(currentUser);
+   message('authStatus','Email এখনো Verify হয়নি। Inbox/Spam থেকে link খুলে Verify করুন, তারপর আবার এই বাটন চাপুন।');
+   return;
+  }
+  const token=await currentUser.getIdToken(true);
+  const res=await fetch('/.netlify/functions/claim-guest-orders',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+   body:'{}'
+  });
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error||'Order claim করা যায়নি।');
+  message('authStatus',`সফলভাবে ${data.claimed}টি পুরোনো অর্ডার যুক্ত হয়েছে। Matched: ${data.matched}, Skipped: ${data.skipped}.`);
+ }catch(err){message('authStatus',showError(err));}
+ finally{button.disabled=false;}
 });
 
 $('logoutBtn').addEventListener('click',async()=>{
@@ -237,6 +264,7 @@ onAuthStateChanged(auth,user=>{
  stopListeners();
  $('authForms').classList.toggle('hidden',!!user&&!user.isAnonymous);
  $('logoutBtn').classList.toggle('hidden',!user);
+ $('verifyClaimBtn').classList.toggle('hidden',!user||user.isAnonymous);
  if(user){
   $('accountInfo').textContent=user.isAnonymous?
    'Anonymous checkout session সক্রিয়। আগের অর্ডার রাখতে Create Account ব্যবহার করুন।':

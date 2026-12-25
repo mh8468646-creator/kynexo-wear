@@ -6,7 +6,7 @@ from html.parser import HTMLParser
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = ["index.html", "admin.html", "support.html", "my-orders.html", "policies.html",
             "firebase-config.js", "cloudinary-config.js", "firestore.rules", "firestore.indexes.json",
-            "storage.rules", "netlify/functions/create-order.js", "netlify/functions/update-order-admin.js", "netlify/functions/_firebase.js", "netlify.toml", "package.json", "README_BN.txt", "NETLIFY_BACKEND_SETUP_BN.txt"]
+            "storage.rules", "netlify/functions/create-order.js", "netlify/functions/update-order-admin.js", "netlify/functions/claim-guest-orders.js", "netlify/functions/_firebase.js", "netlify.toml", "package.json", "README_BN.txt", "NETLIFY_BACKEND_SETUP_BN.txt"]
 for item in REQUIRED:
     assert (ROOT / item).is_file(), f"Missing required file: {item}"
 
@@ -33,6 +33,7 @@ for cfg in ["firebase.json", "firestore.indexes.json", "package.json", "scripts/
 
 fn=(ROOT/"netlify/functions/create-order.js").read_text(encoding="utf-8")
 admin_fn=(ROOT/"netlify/functions/update-order-admin.js").read_text(encoding="utf-8")
+claim_fn=(ROOT/"netlify/functions/claim-guest-orders.js").read_text(encoding="utf-8")
 helper=(ROOT/"netlify/functions/_firebase.js").read_text(encoding="utf-8")
 rules=(ROOT/"firestore.rules").read_text(encoding="utf-8")
 checks = {
@@ -46,6 +47,11 @@ checks = {
     "Client order writes denied": "allow create, delete: if false" in rules and "allow update: if false" in rules,
     "Customer order isolation": "resource.data.uid == request.auth.uid" in rules,
     "Support isolation": "match /supportConversations/{uid}" in rules,
+    "Guest order claim requires verified email": "decoded.email_verified !== true" in claim_fn,
+    "Guest order claim checks matching email": "customer.email" in claim_fn and "oldOrder.customer?.email" in claim_fn,
+    "Guest order claim allows only unlinked anonymous accounts": "getUser(oldUid)" in claim_fn and "oldAccount.providerData" in claim_fn and "oldAccount.email" in claim_fn,
+    "Guest order claim rechecks ownership transactionally": "db.runTransaction" in claim_fn and "current.uid !== oldUid" in claim_fn,
+    "Guest order claim endpoint is POST-only": "event.httpMethod !== 'POST'" in claim_fn,
     "Netlify function endpoints wired": "create-order" in (ROOT/"index.html").read_text(encoding="utf-8") and "update-order-admin" in (ROOT/"admin.html").read_text(encoding="utf-8"),
 }
 for label, ok in checks.items():
