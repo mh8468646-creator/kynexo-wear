@@ -123,6 +123,13 @@
 <div class="product-modal-field"><label for="editPsizes">Sizes (comma separated)</label><input id="editPsizes" placeholder="S, M, L, XL"></div>
 <div class="product-modal-field"><label for="editPcolors">Colors (comma separated)</label><input id="editPcolors" placeholder="Black, White"></div>
 </div>
+<div class="product-modal-field full">
+  <label for="editPimages">Product Images</label>
+  <p class="muted">বর্তমান ছবি দেখুন, বাদ দিন, Main Photo নির্বাচন করুন অথবা নতুন ছবি যোগ করুন। প্রতিটি ছবি সর্বোচ্চ ৫ MB।</p>
+  <input id="editPimages" type="file" accept="image/*" multiple>
+  <div id="editPimagePreview" class="image-preview-grid"></div>
+  <p id="editPimageCount" class="muted"></p>
+</div>
 <p id="editProductMsg" class="muted"></p>
 <div class="modal-actions">
 <button type="button" id="cancelProductEdit" class="danger">CANCEL</button>
@@ -185,6 +192,86 @@ function openConversation(uid){selectedUid=uid;$('chatTitle').textContent='Guest
 $('sendReply').onclick=async()=>{const text=$('adminReply').value.trim();if(!selectedUid||!text)return;$('sendReply').disabled=true;try{await addDoc(collection(db,'supportConversations',selectedUid,'messages'),{uid:selectedUid,sender:'admin',text,createdAt:serverTimestamp(),readByCustomer:false});await updateDoc(doc(db,'supportConversations',selectedUid),{lastMessage:text,updatedAt:serverTimestamp()});$('adminReply').value='';$('chatAdminMsg').textContent='Reply sent.';}catch(e){$('chatAdminMsg').textContent='Reply failed: '+e.message;}finally{$('sendReply').disabled=false;}};
 
 let editingProductId=null;
+let editExistingImages=[];
+let editNewFiles=[];
+let editMainPhoto='';
+let editPreviewUrls=[];
+
+function renderEditProductImages(){
+  editPreviewUrls.forEach(url=>URL.revokeObjectURL(url));
+  editPreviewUrls=[];
+  const box=$('editPimagePreview');
+  box.innerHTML='';
+
+  const entries=[
+    ...editExistingImages.map(url=>({type:'old',value:url,src:url})),
+    ...editNewFiles.map((file,index)=>({type:'new',value:String(index),src:URL.createObjectURL(file)}))
+  ];
+
+  if(!entries.some(item=>(item.type==='old'?'old:':'new:')+item.value===editMainPhoto)){
+    editMainPhoto=entries.length?(entries[0].type==='old'?'old:':'new:')+entries[0].value:'';
+  }
+
+  entries.forEach((entry,index)=>{
+    if(entry.type==='new')editPreviewUrls.push(entry.src);
+
+    const item=document.createElement('div');
+    item.className='image-preview-item';
+
+    const img=document.createElement('img');
+    img.src=entry.src;
+    img.alt='Product image '+(index+1);
+
+    const label=document.createElement('label');
+    const radio=document.createElement('input');
+    radio.type='radio';
+    radio.name='editMainProductPhoto';
+    radio.value=(entry.type==='old'?'old:':'new:')+entry.value;
+    radio.checked=radio.value===editMainPhoto;
+
+    const caption=document.createElement('span');
+    caption.textContent='ছবি '+(index+1);
+    label.append(radio,caption);
+
+    const note=document.createElement('small');
+    note.textContent=radio.checked?'নির্বাচিত Main Photo':'Main Photo করতে নির্বাচন করুন';
+
+    radio.addEventListener('change',()=>{
+      editMainPhoto=radio.value;
+      renderEditProductImages();
+    });
+
+    const remove=document.createElement('button');
+    remove.type='button';
+    remove.className='danger';
+    remove.textContent='REMOVE';
+    remove.style.marginTop='8px';
+    remove.addEventListener('click',()=>{
+      if(entry.type==='old'){
+        editExistingImages=editExistingImages.filter(url=>url!==entry.value);
+      }else{
+        editNewFiles.splice(Number(entry.value),1);
+      }
+      if(editMainPhoto===radio.value)editMainPhoto='';
+      renderEditProductImages();
+    });
+
+    item.append(img,label,note,remove);
+    box.append(item);
+  });
+
+  $('editPimageCount').textContent=entries.length
+    ?entries.length+'টি ছবি রাখা হয়েছে। Main Photo নির্বাচন করুন।'
+    :'কোনো ছবি রাখা হয়নি।';
+}
+
+$('editPimages').addEventListener('change',()=>{
+  const selected=[...$('editPimages').files];
+  editNewFiles.push(...selected);
+  $('editPimages').value='';
+  renderEditProductImages();
+});
+
 function closeProductEditor(){
   $('productEditModal').classList.remove('open');
   editingProductId=null;
@@ -199,6 +286,15 @@ function openProductEditor(id,x){
   $('editPdescription').value=x.description||'';
   $('editPsizes').value=(Array.isArray(x.sizes)?x.sizes:[]).join(', ');
   $('editPcolors').value=(Array.isArray(x.colors)?x.colors:[]).join(', ');
+  editExistingImages=Array.isArray(x.imageUrls)?x.imageUrls.filter(url=>typeof url==='string'&&url):[];
+  if(!editExistingImages.length&&typeof x.imageUrl==='string'&&x.imageUrl){
+    editExistingImages=[x.imageUrl];
+  }
+  editNewFiles=[];
+  editMainPhoto=editExistingImages.includes(x.imageUrl)?'old:'+x.imageUrl:
+    (editExistingImages.length?'old:'+editExistingImages[0]:'');
+  $('editPimages').value='';
+  renderEditProductImages();
   $('editProductMsg').textContent='';
   $('productEditModal').classList.add('open');
 }
@@ -209,12 +305,15 @@ $('productEditModal').addEventListener('click',e=>{
 });
 $('saveProductEdit').onclick=async()=>{
   if(!editingProductId)return;
+
+  const productId=editingProductId;
   const name=$('editPname').value.trim();
   const price=Number($('editPprice').value);
   const discountRaw=$('editPdiscount').value.trim();
   const discountPrice=discountRaw===''?null:Number(discountRaw);
   const stock=Number($('editPstock').value);
   const category=$('editPcat').value.trim();
+
   if(!name){$('editProductMsg').textContent='পণ্যের নাম লিখুন।';return;}
   if(!Number.isFinite(price)||price<=0){$('editProductMsg').textContent='সঠিক দাম লিখুন।';return;}
   if(discountPrice!==null&&(!Number.isFinite(discountPrice)||discountPrice<=0||discountPrice>=price)){
@@ -222,16 +321,70 @@ $('saveProductEdit').onclick=async()=>{
   }
   if(!Number.isInteger(stock)||stock<0){$('editProductMsg').textContent='Stock ০ বা তার বেশি পূর্ণসংখ্যা হতে হবে।';return;}
   if(!category){$('editProductMsg').textContent='Category লিখুন।';return;}
+
+  if(editNewFiles.some(file=>!file.type.startsWith('image/')||file.size>5*1024*1024)){
+    $('editProductMsg').textContent='শুধু Image ফাইল দিন এবং প্রতিটি ছবি সর্বোচ্চ ৫ MB হতে হবে।';
+    return;
+  }
+
+  if(editNewFiles.length&&(
+    !cloudinaryConfig.cloudName||
+    cloudinaryConfig.cloudName.includes('YOUR_')||
+    !cloudinaryConfig.uploadPreset||
+    cloudinaryConfig.uploadPreset.includes('YOUR_')
+  )){
+    $('editProductMsg').textContent='আগে cloudinary-config.js ফাইলে Cloudinary Cloud name ও Upload preset বসান।';
+    return;
+  }
+
   const button=$('saveProductEdit');
   button.disabled=true;
-  $('editProductMsg').textContent='Saving...';
+
   try{
-    await updateDoc(doc(db,'products',editingProductId),{
+    const uploadedUrls=[];
+
+    for(let i=0;i<editNewFiles.length;i++){
+      $('editProductMsg').textContent='নতুন ছবি Upload হচ্ছে ('+(i+1)+'/'+editNewFiles.length+')...';
+
+      const body=new FormData();
+      body.append('file',editNewFiles[i]);
+      body.append('upload_preset',cloudinaryConfig.uploadPreset);
+      body.append('folder','kynexo-products');
+
+      const response=await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudinaryConfig.cloudName)}/image/upload`,
+        {method:'POST',body}
+      );
+
+      const uploaded=await response.json();
+      if(!response.ok||!uploaded.secure_url){
+        throw new Error(uploaded.error?.message||'Cloudinary upload failed');
+      }
+      uploadedUrls.push(uploaded.secure_url);
+    }
+
+    let finalImages=[...editExistingImages,...uploadedUrls];
+    const selectedMain=editMainPhoto.startsWith('old:')
+      ?editMainPhoto.slice(4)
+      :editMainPhoto.startsWith('new:')
+        ?uploadedUrls[Number(editMainPhoto.slice(4))]
+        :null;
+
+    if(selectedMain&&finalImages.includes(selectedMain)){
+      finalImages=[selectedMain,...finalImages.filter(url=>url!==selectedMain)];
+    }
+
+    $('editProductMsg').textContent='পণ্যের তথ্য সংরক্ষণ হচ্ছে...';
+
+    await updateDoc(doc(db,'products',productId),{
       name,price,discountPrice,stock,category,
       description:$('editPdescription').value.trim(),
       sizes:$('editPsizes').value.split(',').map(v=>v.trim()).filter(Boolean),
-      colors:$('editPcolors').value.split(',').map(v=>v.trim()).filter(Boolean)
+      colors:$('editPcolors').value.split(',').map(v=>v.trim()).filter(Boolean),
+      imageUrls:finalImages,
+      imageUrl:finalImages[0]||''
     });
+
     closeProductEditor();
   }catch(e){
     $('editProductMsg').textContent='Edit হয়নি: '+e.message;
@@ -239,6 +392,7 @@ $('saveProductEdit').onclick=async()=>{
     button.disabled=false;
   }
 };
+
 function watchProducts(){
   onSnapshot(collection(db,'products'),snap=>{
     updateDashboard('dashProducts',snap.size);
