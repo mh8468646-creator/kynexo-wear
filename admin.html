@@ -37,6 +37,26 @@
 .modal-actions button{min-width:120px;border-radius:7px}
 @media(max-width:520px){.product-modal{padding:8px}.product-modal-box{padding:14px}.product-modal-grid{grid-template-columns:1fr}.product-modal-field.full{grid-column:auto}.modal-actions button{flex:1;min-width:0}}
 
+
+.add-product-card{background:#101010;border:1px solid #403727;border-radius:12px;padding:18px;margin:16px 0}
+.add-product-card h3{color:var(--gold);font-size:15px;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid #403727}
+.add-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.add-field{display:flex;flex-direction:column;gap:7px;min-width:0;color:#d6bd83;font-size:13px}
+.add-field.full{grid-column:1/-1}
+.add-field input,.add-field select,.add-field textarea{width:100%;min-width:0;margin:0;border-radius:7px;padding:12px}
+.add-field textarea{min-height:95px;resize:vertical;background:#090909;color:white;border:1px solid #645536;font:inherit}
+.add-upload{display:flex;align-items:center;justify-content:center;min-height:90px;border:1px dashed #9b8150;border-radius:9px;background:#17140e;color:var(--gold);cursor:pointer;text-align:center;padding:15px}
+.add-upload input{display:block;max-width:100%;margin:8px auto 0;color:#eee}
+.image-preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:12px;margin-top:14px}
+.image-preview-item{border:1px solid #403727;border-radius:9px;padding:8px;background:#090909;min-width:0}
+.image-preview-item img{width:100%;height:105px;object-fit:cover;border-radius:6px;display:block}
+.image-preview-item label{display:flex;align-items:center;gap:6px;margin-top:8px;color:#eee;font-size:12px;overflow-wrap:anywhere}
+.image-preview-item input{accent-color:#d6bd83;margin:0}
+.image-preview-item small{display:block;color:var(--gold);font-size:10px;margin-top:5px}
+.add-product-submit{width:100%;padding:15px;border-radius:8px;font-size:15px;margin-top:8px}
+#productMsg{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:520px){.add-product-card{padding:13px}.add-product-grid{grid-template-columns:1fr}.add-field.full{grid-column:auto}.image-preview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style></head><body><main><h1>KYNEXO WEAR — ADMIN</h1><p class="muted">শুধু অনুমোদিত অ্যাডমিনের জন্য। Firebase সেটআপ না করা পর্যন্ত এই প্যানেল কাজ করবে না।</p>
 <section class="panel" id="login"><h2>Admin Login</h2><div class="row"><input id="email" type="email" placeholder="Admin email"><input id="password" type="password" placeholder="Password"></div><button id="loginBtn">LOGIN</button><p id="loginMsg" class="muted"></p></section>
 <div id="app"><div class="row" style="justify-content:space-between;align-items:center"><p class="muted">KYNEXO WEAR · MANAGEMENT PANEL</p><button id="logout">LOG OUT</button></div>
@@ -54,7 +74,37 @@
 <div class="dashboard-card">মোট পণ্য<strong id="dashProducts">0</strong></div>
 <div class="dashboard-card">Pending Orders<strong id="dashPending">0</strong></div>
 <div class="dashboard-card">Return Requests<strong id="dashReturns">0</strong></div>
-</div></section><section class="panel admin-section" id="view-orders"><h2>অর্ডার ম্যানেজমেন্ট</h2><input id="orderSearch" placeholder="Order ID / customer / phone দিয়ে খুঁজুন"><div id="orders">লোড হচ্ছে...</div></section><section class="panel admin-section" id="returns"><h2>Return / Exchange Requests</h2><div id="returnRequests">Loading...</div></section><section class="panel admin-section" id="support"><h2>Customer Support Inbox</h2><div class="row support-layout"><div id="conversations">Conversation loading...</div><div><h3 id="chatTitle">Conversation নির্বাচন করুন</h3><div id="adminMessages" style="max-height:320px;overflow:auto"></div><textarea id="adminReply" placeholder="Customer-কে reply লিখুন" style="width:100%;min-height:75px;background:#090909;color:white;border:1px solid #645536;padding:10px"></textarea><button id="sendReply" disabled>REPLY</button><p id="chatAdminMsg" class="muted"></p></div></div></section><section class="panel admin-section" id="add-product"><h2>নতুন পণ্য যোগ</h2><div class="row"><input id="pname" placeholder="Product name"><select id="pcat"><option>Men</option><option>Women</option></select><input id="pprice" type="number" placeholder="Price (৳)"><input id="pdiscount" type="number" placeholder="Discount price (optional)"><input id="pstock" type="number" min="0" placeholder="Stock quantity"><input id="pdescription" placeholder="Product description"><input id="psizes" placeholder="Sizes: S,M,L,XL"><input id="pcolors" placeholder="Colors: Black,White"><label style="display:flex;flex-direction:column;gap:7px;min-width:100%;color:#d6bd83">Product photos (select multiple)<input id="pimage" type="file" accept="image/*" multiple></label></div><button id="addProduct">ADD PRODUCT</button><p id="productMsg" class="muted"></p></section><section class="panel admin-section" id="view-products"><h2>পণ্যের তালিকা</h2><div id="products">লোড হচ্ছে...</div></section></div>
+</div></section><section class="panel admin-section" id="view-orders"><h2>অর্ডার ম্যানেজমেন্ট</h2><input id="orderSearch" placeholder="Order ID / customer / phone দিয়ে খুঁজুন"><div id="orders">লোড হচ্ছে...</div></section><section class="panel admin-section" id="returns"><h2>Return / Exchange Requests</h2><div id="returnRequests">Loading...</div></section><section class="panel admin-section" id="support"><h2>Customer Support Inbox</h2><div class="row support-layout"><div id="conversations">Conversation loading...</div><div><h3 id="chatTitle">Conversation নির্বাচন করুন</h3><div id="adminMessages" style="max-height:320px;overflow:auto"></div><textarea id="adminReply" placeholder="Customer-কে reply লিখুন" style="width:100%;min-height:75px;background:#090909;color:white;border:1px solid #645536;padding:10px"></textarea><button id="sendReply" disabled>REPLY</button><p id="chatAdminMsg" class="muted"></p></div></div></section><section class="panel admin-section" id="add-product">
+<h2>নতুন পণ্য যোগ করুন</h2>
+<p class="muted">নিচের বিভাগগুলো পূরণ করে KYNEXO WEAR স্টোরে নতুন পণ্য যুক্ত করুন।</p>
+<div class="add-product-card">
+<h3>01 · Product Information</h3>
+<div class="add-product-grid">
+<label class="add-field">Product Name <input id="pname" placeholder="যেমন: Premium Oversized T-Shirt" required></label>
+<label class="add-field">Category <select id="pcat"><option>Men</option><option>Women</option></select></label>
+<label class="add-field full">Product Description <textarea id="pdescription" placeholder="পণ্যের বিস্তারিত লিখুন..."></textarea></label>
+</div>
+</div>
+<div class="add-product-card">
+<h3>02 · Pricing & Inventory</h3>
+<div class="add-product-grid">
+<label class="add-field">Regular Price (৳) <input id="pprice" type="number" min="1" step="0.01" placeholder="যেমন: 1200"></label>
+<label class="add-field">Discount Price (৳) <input id="pdiscount" type="number" min="0" step="0.01" placeholder="না থাকলে খালি রাখুন"></label>
+<label class="add-field">Stock Quantity <input id="pstock" type="number" min="0" step="1" placeholder="যেমন: 20"></label>
+<label class="add-field">Available Sizes <input id="psizes" placeholder="S, M, L, XL"></label>
+<label class="add-field full">Available Colors <input id="pcolors" placeholder="Black, White, Navy"></label>
+</div>
+</div>
+<div class="add-product-card">
+<h3>03 · Product Images</h3>
+<p class="muted">একাধিক ছবি নির্বাচন করতে পারবেন। প্রতিটি ছবি সর্বোচ্চ ৫ MB। প্রথম ছবিটি ডিফল্ট Main Photo থাকবে; চাইলে অন্য ছবিকে Main Photo করতে পারবেন।</p>
+<label class="add-upload"> <span>＋ ছবি নির্বাচন করুন</span><input id="pimage" type="file" accept="image/*" multiple></label>
+<div id="pimagePreview" class="image-preview-grid"></div>
+<p id="pimageCount" class="muted">এখনো কোনো ছবি নির্বাচন করা হয়নি।</p>
+</div>
+<button type="button" id="addProduct" class="add-product-submit">＋ ADD PRODUCT</button>
+<p id="productMsg" class="muted" role="status" aria-live="polite"></p>
+</section><section class="panel admin-section" id="view-products"><h2>পণ্যের তালিকা</h2><div id="products">লোড হচ্ছে...</div></section></div>
 
 <div class="product-modal" id="productEditModal" role="dialog" aria-modal="true" aria-labelledby="editProductTitle">
 <div class="product-modal-box">
@@ -208,19 +258,77 @@ function watchProducts(){
     });
   },err=>{$('products').textContent='পণ্য লোড হয়নি: '+err.message;});
 }
-$('addProduct').onclick=async()=>{try{
+const previewUrls=[];
+function renderProductImagePreview(){
+  previewUrls.forEach(url=>URL.revokeObjectURL(url));
+  previewUrls.length=0;
+  const files=[...$('pimage').files], box=$('pimagePreview');
+  box.innerHTML='';
+  $('pimageCount').textContent=files.length?files.length+'টি ছবি নির্বাচন করা হয়েছে। Main Photo নির্বাচন করুন।':'এখনো কোনো ছবি নির্বাচন করা হয়নি।';
+  files.forEach((file,index)=>{
+    const url=URL.createObjectURL(file);
+    previewUrls.push(url);
+    const item=document.createElement('div');
+    item.className='image-preview-item';
+    const img=document.createElement('img');
+    img.src=url;img.alt='Product image '+(index+1);
+    const label=document.createElement('label');
+    const radio=document.createElement('input');
+    radio.type='radio';radio.name='mainProductPhoto';radio.value=String(index);
+    radio.checked=index===0;
+    const caption=document.createElement('span');
+    caption.textContent='ছবি '+(index+1);
+    label.append(radio,caption);
+    const note=document.createElement('small');
+    note.textContent=index===0?'ডিফল্ট Main Photo':'Main Photo করতে নির্বাচন করুন';
+    radio.addEventListener('change',()=>{
+      box.querySelectorAll('.image-preview-item small').forEach((el,i)=>{
+        el.textContent=i===index?'নির্বাচিত Main Photo':'Main Photo করতে নির্বাচন করুন';
+      });
+    });
+    item.append(img,label,note);
+    box.append(item);
+  });
+}
+$('pimage').addEventListener('change',renderProductImagePreview);
+
+$('addProduct').onclick=async()=>{
+try{
 const name=$('pname').value.trim(),price=Number($('pprice').value),discountPrice=Number($('pdiscount').value||0),sizes=$('psizes').value.split(',').map(x=>x.trim()).filter(Boolean),colors=$('pcolors').value.split(',').map(x=>x.trim()).filter(Boolean),files=[...$('pimage').files];
 if(!name||!Number.isFinite(price)||price<=0){$('productMsg').textContent='পণ্যের নাম ও সঠিক দাম দিন।';return;}
-
+if(discountPrice<0||(discountPrice>0&&discountPrice>=price)){ $('productMsg').textContent='Discount price অবশ্যই Regular Price-এর চেয়ে কম হতে হবে।';return;}
 if(!files.length){$('productMsg').textContent='কমপক্ষে একটি ছবি নির্বাচন করুন।';return;}
 if(files.some(file=>!file.type.startsWith('image/')||file.size>5*1024*1024)){$('productMsg').textContent='প্রতিটি ফাইল image হতে হবে এবং 5 MB-এর কম হতে হবে।';return;}
-$('addProduct').disabled=true;$('productMsg').textContent='ছবি আপলোড হচ্ছে...';
+const stock=Number($('pstock').value||0);
+if(!Number.isInteger(stock)||stock<0)throw new Error('Stock ০ বা তার বেশি পূর্ণসংখ্যা হতে হবে।');
 if(!cloudinaryConfig.cloudName || cloudinaryConfig.cloudName.includes('YOUR_') || !cloudinaryConfig.uploadPreset || cloudinaryConfig.uploadPreset.includes('YOUR_')){
   $('productMsg').textContent='আগে cloudinary-config.js ফাইলে Cloudinary Cloud name ও Upload preset বসান।';return;
 }
-$('productMsg').textContent='ছবিগুলো Cloudinary-তে আপলোড হচ্ছে...';
-const imageUrls=[];for(const file of files){const body=new FormData();body.append('file',file);body.append('upload_preset',cloudinaryConfig.uploadPreset);body.append('folder','kynexo-products');const response=await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudinaryConfig.cloudName)}/image/upload`,{method:'POST',body});const uploaded=await response.json();if(!response.ok||!uploaded.secure_url)throw new Error(uploaded.error?.message||'Cloudinary upload failed');imageUrls.push(uploaded.secure_url);}
-const stock=Number($('pstock').value||0);if(!Number.isInteger(stock)||stock<0)throw new Error('Stock ০ বা তার বেশি পূর্ণসংখ্যা হতে হবে।');const mainIndex=Math.max(1,Math.min(imageUrls.length,Number(prompt('Main photo number (1-'+imageUrls.length+')', '1'))||1))-1;const ordered=[imageUrls[mainIndex],...imageUrls.filter((_,i)=>i!==mainIndex)];await addDoc(collection(db,'products'),{name,description:$('pdescription').value.trim(),category:$('pcat').value,price,discountPrice:discountPrice>0?discountPrice:null,stock,sizes,colors,imageUrls:ordered,imageUrl:ordered[0],active:true,createdAt:serverTimestamp()});
-$('productMsg').textContent='ছবিসহ পণ্য যোগ হয়েছে।';$('pname').value='';$('pprice').value='';$('pdiscount').value='';$('pstock').value='';$('pdescription').value='';$('psizes').value='';$('pcolors').value='';$('pimage').value='';
-}catch(e){$('productMsg').textContent='পণ্য যোগ হয়নি: '+e.message;}finally{$('addProduct').disabled=false;}};
+$('addProduct').disabled=true;
+$('productMsg').textContent='ছবি আপলোড শুরু হচ্ছে...';
+const imageUrls=[];
+for(let i=0;i<files.length;i++){
+  const file=files[i];
+  $('productMsg').textContent='ছবি আপলোড হচ্ছে ('+(i+1)+'/'+files.length+'): '+file.name;
+  const body=new FormData();
+  body.append('file',file);
+  body.append('upload_preset',cloudinaryConfig.uploadPreset);
+  body.append('folder','kynexo-products');
+  const response=await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudinaryConfig.cloudName)}/image/upload`,{method:'POST',body});
+  const uploaded=await response.json();
+  if(!response.ok||!uploaded.secure_url)throw new Error(uploaded.error?.message||'Cloudinary upload failed');
+  imageUrls.push(uploaded.secure_url);
+}
+const selected=document.querySelector('input[name="mainProductPhoto"]:checked');
+const mainIndex=Math.max(0,Math.min(imageUrls.length-1,Number(selected?.value)||0));
+const ordered=[imageUrls[mainIndex],...imageUrls.filter((_,i)=>i!==mainIndex)];
+$('productMsg').textContent='ছবি আপলোড সম্পন্ন। Firebase-এ পণ্য সংরক্ষণ হচ্ছে...';
+await addDoc(collection(db,'products'),{name,description:$('pdescription').value.trim(),category:$('pcat').value,price,discountPrice:discountPrice>0?discountPrice:null,stock,sizes,colors,imageUrls:ordered,imageUrl:ordered[0],active:true,createdAt:serverTimestamp()});
+$('productMsg').textContent='সফলভাবে পণ্য যোগ হয়েছে।';
+['pname','pprice','pdiscount','pstock','pdescription','psizes','pcolors'].forEach(id=>$(id).value='');
+$('pimage').value='';
+renderProductImagePreview();
+}catch(e){$('productMsg').textContent='পণ্য যোগ হয়নি: '+e.message;}
+finally{$('addProduct').disabled=false;}
+};
 </script></body></html>
