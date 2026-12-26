@@ -12,9 +12,75 @@
 .admin-message{margin-left:auto;background:#3a3020}
 .support-message p{margin:6px 0;color:#f4efe4;white-space:pre-wrap}
 @media(max-width:650px){body{padding:10px}.support-layout{grid-template-columns:1fr}.support-conversation{padding:11px}#conversations{max-height:260px}#adminMessages{min-height:150px}}
+
+.admin-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
+.admin-nav button{min-width:0;border-radius:8px;padding:13px 8px}
+.admin-nav button.active{background:#f4efe4;color:#111;outline:2px solid var(--gold)}
+.admin-section{display:none;border-radius:12px}
+.admin-section.active{display:block}
+.dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dashboard-card{background:#101010;border:1px solid #4b402d;border-radius:10px;padding:16px}
+.dashboard-card strong{display:block;color:var(--gold);font-size:25px;margin-top:8px}
+@media(max-width:650px){.admin-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-card{padding:12px}}
+
+
+.product-modal{display:none;position:fixed;inset:0;z-index:1000;background:#000d;padding:14px;overflow-y:auto;align-items:center;justify-content:center}
+.product-modal.open{display:flex}
+.product-modal-box{width:100%;max-width:620px;background:#151515;border:1px solid #806b40;border-radius:14px;padding:20px}
+.product-modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.product-modal-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.product-modal-field.full{grid-column:1/-1}
+.product-modal-field label{font-size:13px;color:var(--gold)}
+.product-modal-field input,.product-modal-field textarea{width:100%;margin:0;box-sizing:border-box}
+.product-modal-field textarea{min-height:90px;padding:11px;background:#090909;color:white;border:1px solid #645536;border-radius:7px;font:inherit}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.modal-actions button{min-width:120px;border-radius:7px}
+@media(max-width:520px){.product-modal{padding:8px}.product-modal-box{padding:14px}.product-modal-grid{grid-template-columns:1fr}.product-modal-field.full{grid-column:auto}.modal-actions button{flex:1;min-width:0}}
+
 </style></head><body><main><h1>KYNEXO WEAR — ADMIN</h1><p class="muted">শুধু অনুমোদিত অ্যাডমিনের জন্য। Firebase সেটআপ না করা পর্যন্ত এই প্যানেল কাজ করবে না।</p>
 <section class="panel" id="login"><h2>Admin Login</h2><div class="row"><input id="email" type="email" placeholder="Admin email"><input id="password" type="password" placeholder="Password"></div><button id="loginBtn">LOGIN</button><p id="loginMsg" class="muted"></p></section>
-<div id="app"><button id="logout">LOG OUT</button><section class="panel"><h2>অর্ডার ম্যানেজমেন্ট</h2><input id="orderSearch" placeholder="Order ID / customer / phone দিয়ে খুঁজুন"><div id="orders">লোড হচ্ছে...</div></section><section class="panel"><h2>Return / Exchange Requests</h2><div id="returnRequests">Loading...</div></section><section class="panel"><h2>Customer Support Inbox</h2><div class="row support-layout"><div id="conversations">Conversation loading...</div><div><h3 id="chatTitle">Conversation নির্বাচন করুন</h3><div id="adminMessages" style="max-height:320px;overflow:auto"></div><textarea id="adminReply" placeholder="Customer-কে reply লিখুন" style="width:100%;min-height:75px;background:#090909;color:white;border:1px solid #645536;padding:10px"></textarea><button id="sendReply" disabled>REPLY</button><p id="chatAdminMsg" class="muted"></p></div></div></section><section class="panel"><h2>নতুন পণ্য যোগ</h2><div class="row"><input id="pname" placeholder="Product name"><select id="pcat"><option>Men</option><option>Women</option></select><input id="pprice" type="number" placeholder="Price (৳)"><input id="pdiscount" type="number" placeholder="Discount price (optional)"><input id="pstock" type="number" min="0" placeholder="Stock quantity"><input id="pdescription" placeholder="Product description"><input id="psizes" placeholder="Sizes: S,M,L,XL"><input id="pcolors" placeholder="Colors: Black,White"><label style="display:flex;flex-direction:column;gap:7px;min-width:100%;color:#d6bd83">Product photos (select multiple)<input id="pimage" type="file" accept="image/*" multiple></label></div><button id="addProduct">ADD PRODUCT</button><p id="productMsg" class="muted"></p></section><section class="panel"><h2>পণ্যের তালিকা</h2><div id="products">লোড হচ্ছে...</div></section></div>
+<div id="app"><div class="row" style="justify-content:space-between;align-items:center"><p class="muted">KYNEXO WEAR · MANAGEMENT PANEL</p><button id="logout">LOG OUT</button></div>
+<nav class="admin-nav" aria-label="Admin sections">
+<button type="button" class="active" data-view="dashboard">DASHBOARD</button>
+<button type="button" data-view="view-orders">ORDERS</button>
+<button type="button" data-view="returns">RETURNS</button>
+<button type="button" data-view="support">SUPPORT</button>
+<button type="button" data-view="add-product">ADD PRODUCT</button>
+<button type="button" data-view="view-products">PRODUCT LIST</button>
+</nav>
+<section class="panel admin-section active" id="dashboard"><h2>Dashboard Overview</h2><p class="muted">আপনার স্টোরের বর্তমান অবস্থা এক নজরে দেখুন।</p>
+<div class="dashboard-grid">
+<div class="dashboard-card">মোট অর্ডার<strong id="dashOrders">0</strong></div>
+<div class="dashboard-card">মোট পণ্য<strong id="dashProducts">0</strong></div>
+<div class="dashboard-card">Pending Orders<strong id="dashPending">0</strong></div>
+<div class="dashboard-card">Return Requests<strong id="dashReturns">0</strong></div>
+</div></section><section class="panel admin-section" id="view-orders"><h2>অর্ডার ম্যানেজমেন্ট</h2><input id="orderSearch" placeholder="Order ID / customer / phone দিয়ে খুঁজুন"><div id="orders">লোড হচ্ছে...</div></section><section class="panel admin-section" id="returns"><h2>Return / Exchange Requests</h2><div id="returnRequests">Loading...</div></section><section class="panel admin-section" id="support"><h2>Customer Support Inbox</h2><div class="row support-layout"><div id="conversations">Conversation loading...</div><div><h3 id="chatTitle">Conversation নির্বাচন করুন</h3><div id="adminMessages" style="max-height:320px;overflow:auto"></div><textarea id="adminReply" placeholder="Customer-কে reply লিখুন" style="width:100%;min-height:75px;background:#090909;color:white;border:1px solid #645536;padding:10px"></textarea><button id="sendReply" disabled>REPLY</button><p id="chatAdminMsg" class="muted"></p></div></div></section><section class="panel admin-section" id="add-product"><h2>নতুন পণ্য যোগ</h2><div class="row"><input id="pname" placeholder="Product name"><select id="pcat"><option>Men</option><option>Women</option></select><input id="pprice" type="number" placeholder="Price (৳)"><input id="pdiscount" type="number" placeholder="Discount price (optional)"><input id="pstock" type="number" min="0" placeholder="Stock quantity"><input id="pdescription" placeholder="Product description"><input id="psizes" placeholder="Sizes: S,M,L,XL"><input id="pcolors" placeholder="Colors: Black,White"><label style="display:flex;flex-direction:column;gap:7px;min-width:100%;color:#d6bd83">Product photos (select multiple)<input id="pimage" type="file" accept="image/*" multiple></label></div><button id="addProduct">ADD PRODUCT</button><p id="productMsg" class="muted"></p></section><section class="panel admin-section" id="view-products"><h2>পণ্যের তালিকা</h2><div id="products">লোড হচ্ছে...</div></section></div>
+
+<div class="product-modal" id="productEditModal" role="dialog" aria-modal="true" aria-labelledby="editProductTitle">
+<div class="product-modal-box">
+<div class="row" style="align-items:center;justify-content:space-between">
+<h2 id="editProductTitle">EDIT PRODUCT</h2>
+<button type="button" id="closeProductEdit" class="danger">CLOSE</button>
+</div>
+<p class="muted">পণ্যের তথ্য পরিবর্তন করে Save করুন।</p>
+<div class="product-modal-grid">
+<div class="product-modal-field full"><label for="editPname">Product Name</label><input id="editPname" maxlength="120"></div>
+<div class="product-modal-field"><label for="editPprice">Price (৳)</label><input id="editPprice" type="number" min="0.01" step="0.01"></div>
+<div class="product-modal-field"><label for="editPdiscount">Discount Price (৳)</label><input id="editPdiscount" type="number" min="0" step="0.01" placeholder="No discount"></div>
+<div class="product-modal-field"><label for="editPstock">Stock Quantity</label><input id="editPstock" type="number" min="0" step="1"></div>
+<div class="product-modal-field"><label for="editPcat">Category</label><input id="editPcat" maxlength="60"></div>
+<div class="product-modal-field full"><label for="editPdescription">Description</label><textarea id="editPdescription"></textarea></div>
+<div class="product-modal-field"><label for="editPsizes">Sizes (comma separated)</label><input id="editPsizes" placeholder="S, M, L, XL"></div>
+<div class="product-modal-field"><label for="editPcolors">Colors (comma separated)</label><input id="editPcolors" placeholder="Black, White"></div>
+</div>
+<p id="editProductMsg" class="muted"></p>
+<div class="modal-actions">
+<button type="button" id="cancelProductEdit" class="danger">CANCEL</button>
+<button type="button" id="saveProductEdit">SAVE CHANGES</button>
+</div>
+</div>
+</div>
+
 </main><script type="module">
 import {firebaseConfig} from './firebase-config.js';
 import {cloudinaryConfig} from './cloudinary-config.js';
@@ -24,11 +90,19 @@ import {getFirestore,collection,query,orderBy,onSnapshot,doc,updateDoc,addDoc,de
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);const $=id=>document.getElementById(id);
 async function adminOrderAction(payload){const user=auth.currentUser;if(!user)throw new Error('Admin session expired. Please login again.');const token=await user.getIdToken();const res=await fetch('/.netlify/functions/update-order-admin',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'Order update failed.');return data;}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const allowedStatusTransitions={Pending:['Confirmed','Cancelled','Rejected'],Confirmed:['Processing','Cancelled','Rejected'],Processing:['Shipping','Cancelled','Rejected'],Shipping:['Delivered'],Delivered:[],Cancelled:[],Rejected:[]};
+
+document.querySelectorAll('[data-view]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    document.querySelectorAll('[data-view]').forEach(item=>item.classList.toggle('active',item===button));
+    document.querySelectorAll('.admin-section').forEach(section=>section.classList.toggle('active',section.id===button.dataset.view));
+  });
+});
+function updateDashboard(id,value){const el=$(id);if(el)el.textContent=String(value);}
 $('loginBtn').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('email').value,$('password').value);$('loginMsg').textContent='লগইন সফল';}catch(e){$('loginMsg').textContent='লগইন হয়নি: '+e.message;}};
 $('logout').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async user=>{let allowed=false;if(user){try{const token=await user.getIdTokenResult(true);allowed=token.claims.admin===true;}catch(e){console.warn('Admin claim check failed',e);}}$('login').style.display=allowed?'none':'block';$('app').style.display=allowed?'block':'none';if(user&&!allowed){$('loginMsg').textContent='এই অ্যাকাউন্টে Admin permission নেই। Project owner-কে UID দিয়ে custom claim দিতে হবে।';await signOut(auth).catch(()=>{});return;}if(allowed){watchOrders();watchProducts();watchSupport();watchReturns();}});
 let allOrders=[];
-function watchOrders(){onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),snap=>{allOrders=snap.docs.map(d=>({id:d.id,...d.data()}));renderOrders();},err=>{$('orders').textContent='অর্ডার লোড হয়নি: '+err.message;});}
+function watchOrders(){onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),snap=>{allOrders=snap.docs.map(d=>({id:d.id,...d.data()}));updateDashboard('dashOrders',allOrders.length);updateDashboard('dashPending',allOrders.filter(x=>(x.status||'Pending')==='Pending').length);renderOrders();},err=>{$('orders').textContent='অর্ডার লোড হয়নি: '+err.message;});}
 function renderOrders(){
 const openIds=new Set([...document.querySelectorAll('#orders details[open]')].map(el=>el.dataset.order));
 const term=($('orderSearch')?.value||'').toLowerCase().trim();
@@ -53,13 +127,87 @@ document.querySelectorAll('[data-save-status]').forEach(b=>b.onclick=async()=>{t
 document.querySelectorAll('[data-save-payment]').forEach(b=>b.onclick=async()=>{try{const status=document.querySelector(`[data-payment="${b.dataset.savePayment}"]`).value;await adminOrderAction({orderId:b.dataset.savePayment,paymentStatus:status});}catch(e){alert('Payment update হয়নি: '+e.message);}});
 }
 $('orderSearch').addEventListener('input',renderOrders);
-function watchReturns(){onSnapshot(query(collection(db,'returnRequests'),orderBy('createdAt','desc')),snap=>{$('returnRequests').innerHTML=snap.empty?'কোনো return request নেই।':snap.docs.map(d=>{const x=d.data();return `<div class="order"><b>${esc(d.id)}</b> · Order ${esc(x.orderId)} · ${esc(x.reason)}<p>${esc(x.details)}</p><select data-return-status="${esc(d.id)}"><option>Pending</option><option>Approved</option><option>Rejected</option><option>Received</option><option>Refunded</option><option>Exchanged</option></select><button data-return-save="${esc(d.id)}">UPDATE</button></div>`}).join('');snap.docs.forEach(d=>{const el=document.querySelector(`[data-return-status="${d.id}"]`);if(el)el.value=d.data().status||'Pending';});document.querySelectorAll('[data-return-save]').forEach(b=>b.onclick=async()=>{try{await updateDoc(doc(db,'returnRequests',b.dataset.returnSave),{status:document.querySelector(`[data-return-status="${b.dataset.returnSave}"]`).value,updatedAt:serverTimestamp()});}catch(e){alert('Return status update failed: '+e.message);}});},e=>$('returnRequests').textContent='Return inbox error: '+e.message);}
+function watchReturns(){onSnapshot(query(collection(db,'returnRequests'),orderBy('createdAt','desc')),snap=>{updateDashboard('dashReturns',snap.size);$('returnRequests').innerHTML=snap.empty?'কোনো return request নেই।':snap.docs.map(d=>{const x=d.data();return `<div class="order"><b>${esc(d.id)}</b> · Order ${esc(x.orderId)} · ${esc(x.reason)}<p>${esc(x.details)}</p><select data-return-status="${esc(d.id)}"><option>Pending</option><option>Approved</option><option>Rejected</option><option>Received</option><option>Refunded</option><option>Exchanged</option></select><button data-return-save="${esc(d.id)}">UPDATE</button></div>`}).join('');snap.docs.forEach(d=>{const el=document.querySelector(`[data-return-status="${d.id}"]`);if(el)el.value=d.data().status||'Pending';});document.querySelectorAll('[data-return-save]').forEach(b=>b.onclick=async()=>{try{await updateDoc(doc(db,'returnRequests',b.dataset.returnSave),{status:document.querySelector(`[data-return-status="${b.dataset.returnSave}"]`).value,updatedAt:serverTimestamp()});}catch(e){alert('Return status update failed: '+e.message);}});},e=>$('returnRequests').textContent='Return inbox error: '+e.message);}
 let selectedUid=null,stopMessages=null;
 function supportTime(value){try{return value?.toDate?value.toDate().toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'সময় পাওয়া যায়নি';}catch{return 'সময় পাওয়া যায়নি';}}
 function watchSupport(){onSnapshot(query(collection(db,'supportConversations'),orderBy('updatedAt','desc')),snap=>{$('conversations').innerHTML=snap.empty?'কোনো conversation নেই।':snap.docs.map(d=>{const x=d.data();return `<button class="support-conversation ${x.unreadForAdmin?'unread':''}" data-conv="${esc(d.id)}"><strong>Guest Customer · ${esc(d.id.slice(-6))}</strong><span>${esc(x.lastMessage||'নতুন conversation')}</span><small>${supportTime(x.updatedAt)} · ${x.unreadForAdmin?'● UNREAD':'Read'}</small></button>`}).join('');document.querySelectorAll('[data-conv]').forEach(b=>b.onclick=()=>openConversation(b.dataset.conv));},e=>$('conversations').textContent='Inbox error: '+e.message);}
 function openConversation(uid){selectedUid=uid;$('chatTitle').textContent='Guest Customer · '+uid.slice(-6);$('sendReply').disabled=false;if(stopMessages)stopMessages();stopMessages=onSnapshot(query(collection(db,'supportConversations',uid,'messages'),orderBy('createdAt','asc')),snap=>{$('adminMessages').innerHTML=snap.docs.map(d=>{const m=d.data();return `<div class="support-message ${m.sender==='admin'?'admin-message':'customer-message'}"><b>${m.sender==='admin'?'KYNEXO Support':'Customer'}</b><p>${esc(m.text)}</p><small>${supportTime(m.createdAt)}</small></div>`}).join('');$('adminMessages').scrollTop=$('adminMessages').scrollHeight;});updateDoc(doc(db,'supportConversations',uid),{unreadForAdmin:0}).catch(()=>{});}
 $('sendReply').onclick=async()=>{const text=$('adminReply').value.trim();if(!selectedUid||!text)return;$('sendReply').disabled=true;try{await addDoc(collection(db,'supportConversations',selectedUid,'messages'),{uid:selectedUid,sender:'admin',text,createdAt:serverTimestamp(),readByCustomer:false});await updateDoc(doc(db,'supportConversations',selectedUid),{lastMessage:text,updatedAt:serverTimestamp()});$('adminReply').value='';$('chatAdminMsg').textContent='Reply sent.';}catch(e){$('chatAdminMsg').textContent='Reply failed: '+e.message;}finally{$('sendReply').disabled=false;}};
-function watchProducts(){onSnapshot(collection(db,'products'),snap=>{$('products').innerHTML=snap.empty?'এখনো পণ্য যোগ করা হয়নি।':snap.docs.map(d=>`<div class="order">${d.data().imageUrl?`<img src="${esc(d.data().imageUrl)}" alt="${esc(d.data().name)}" style="width:76px;height:76px;object-fit:cover;vertical-align:middle;margin-right:12px;border:1px solid #645536">`:''}<b>${esc(d.data().name)}</b> · ৳${esc(d.data().price)} · Stock: ${esc(d.data().stock??'Not set')} · ${esc(d.data().category)} <button data-edit="${esc(d.id)}">EDIT</button><button class="danger" data-del="${esc(d.id)}">DELETE</button></div>`).join('');document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('এই পণ্যটি মুছে ফেলবেন?')){try{await deleteDoc(doc(db,'products',b.dataset.del));}catch(e){alert('Delete হয়নি: '+e.message);}}});document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=async()=>{const d=snap.docs.find(x=>x.id===b.dataset.edit);if(!d)return;const x=d.data();const name=prompt('Product name',x.name||'');if(name===null)return;const price=Number(prompt('Price (৳)',x.price||0));if(!Number.isFinite(price)||price<=0){alert('সঠিক দাম দিন।');return;}const discountRaw=prompt('Discount price (blank for none)',x.discountPrice||'');if(discountRaw===null)return;const discountPrice=discountRaw.trim()===''?null:Number(discountRaw);if(discountPrice!==null&&(!Number.isFinite(discountPrice)||discountPrice<=0||discountPrice>=price)){alert('Discount price মূল দামের চেয়ে কম হতে হবে।');return;}const stockRaw=prompt('Stock quantity',x.stock??0);if(stockRaw===null)return;const stock=Number(stockRaw);if(!Number.isInteger(stock)||stock<0){alert('Stock অবশ্যই ০ বা তার বেশি পূর্ণসংখ্যা হতে হবে।');return;}const description=prompt('Description',x.description||'');if(description===null)return;const sizesRaw=prompt('Sizes (comma separated)',(x.sizes||[]).join(','));if(sizesRaw===null)return;const colorsRaw=prompt('Colours (comma separated)',(x.colors||[]).join(','));if(colorsRaw===null)return;const category=prompt('Category (Men / Women)',x.category||'Men');if(category===null)return;try{await updateDoc(doc(db,'products',b.dataset.edit),{name:name.trim(),price,discountPrice,stock,description,sizes:sizesRaw.split(',').map(v=>v.trim()).filter(Boolean),colors:colorsRaw.split(',').map(v=>v.trim()).filter(Boolean),category});}catch(e){alert('Edit হয়নি: '+e.message);}});},err=>{$('products').textContent='পণ্য লোড হয়নি: '+err.message;});}
+
+let editingProductId=null;
+function closeProductEditor(){
+  $('productEditModal').classList.remove('open');
+  editingProductId=null;
+}
+function openProductEditor(id,x){
+  editingProductId=id;
+  $('editPname').value=x.name||'';
+  $('editPprice').value=x.price??'';
+  $('editPdiscount').value=x.discountPrice??'';
+  $('editPstock').value=x.stock??0;
+  $('editPcat').value=x.category||'';
+  $('editPdescription').value=x.description||'';
+  $('editPsizes').value=(Array.isArray(x.sizes)?x.sizes:[]).join(', ');
+  $('editPcolors').value=(Array.isArray(x.colors)?x.colors:[]).join(', ');
+  $('editProductMsg').textContent='';
+  $('productEditModal').classList.add('open');
+}
+$('closeProductEdit').onclick=closeProductEditor;
+$('cancelProductEdit').onclick=closeProductEditor;
+$('productEditModal').addEventListener('click',e=>{
+  if(e.target===$('productEditModal'))closeProductEditor();
+});
+$('saveProductEdit').onclick=async()=>{
+  if(!editingProductId)return;
+  const name=$('editPname').value.trim();
+  const price=Number($('editPprice').value);
+  const discountRaw=$('editPdiscount').value.trim();
+  const discountPrice=discountRaw===''?null:Number(discountRaw);
+  const stock=Number($('editPstock').value);
+  const category=$('editPcat').value.trim();
+  if(!name){$('editProductMsg').textContent='পণ্যের নাম লিখুন।';return;}
+  if(!Number.isFinite(price)||price<=0){$('editProductMsg').textContent='সঠিক দাম লিখুন।';return;}
+  if(discountPrice!==null&&(!Number.isFinite(discountPrice)||discountPrice<=0||discountPrice>=price)){
+    $('editProductMsg').textContent='Discount price মূল দামের চেয়ে কম হতে হবে।';return;
+  }
+  if(!Number.isInteger(stock)||stock<0){$('editProductMsg').textContent='Stock ০ বা তার বেশি পূর্ণসংখ্যা হতে হবে।';return;}
+  if(!category){$('editProductMsg').textContent='Category লিখুন।';return;}
+  const button=$('saveProductEdit');
+  button.disabled=true;
+  $('editProductMsg').textContent='Saving...';
+  try{
+    await updateDoc(doc(db,'products',editingProductId),{
+      name,price,discountPrice,stock,category,
+      description:$('editPdescription').value.trim(),
+      sizes:$('editPsizes').value.split(',').map(v=>v.trim()).filter(Boolean),
+      colors:$('editPcolors').value.split(',').map(v=>v.trim()).filter(Boolean)
+    });
+    closeProductEditor();
+  }catch(e){
+    $('editProductMsg').textContent='Edit হয়নি: '+e.message;
+  }finally{
+    button.disabled=false;
+  }
+};
+function watchProducts(){
+  onSnapshot(collection(db,'products'),snap=>{
+    updateDashboard('dashProducts',snap.size);
+    $('products').innerHTML=snap.empty?'এখনো পণ্য যোগ করা হয়নি।':snap.docs.map(d=>{
+      const x=d.data();
+      return `<div class="order">${x.imageUrl?`<img src="${esc(x.imageUrl)}" alt="${esc(x.name)}" style="width:76px;height:76px;object-fit:cover;vertical-align:middle;margin-right:12px;border:1px solid #645536">`:''}<b>${esc(x.name)}</b> · ৳${esc(x.price)} · Stock: ${esc(x.stock??'Not set')} · ${esc(x.category)} <button data-edit="${esc(d.id)}">EDIT</button><button class="danger" data-del="${esc(d.id)}">DELETE</button></div>`;
+    }).join('');
+    document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+      if(confirm('এই পণ্যটি মুছে ফেলবেন?')){
+        try{await deleteDoc(doc(db,'products',b.dataset.del));}
+        catch(e){alert('Delete হয়নি: '+e.message);}
+      }
+    });
+    document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+      const d=snap.docs.find(x=>x.id===b.dataset.edit);
+      if(d)openProductEditor(d.id,d.data());
+    });
+  },err=>{$('products').textContent='পণ্য লোড হয়নি: '+err.message;});
+}
 $('addProduct').onclick=async()=>{try{
 const name=$('pname').value.trim(),price=Number($('pprice').value),discountPrice=Number($('pdiscount').value||0),sizes=$('psizes').value.split(',').map(x=>x.trim()).filter(Boolean),colors=$('pcolors').value.split(',').map(x=>x.trim()).filter(Boolean),files=[...$('pimage').files];
 if(!name||!Number.isFinite(price)||price<=0){$('productMsg').textContent='পণ্যের নাম ও সঠিক দাম দিন।';return;}
